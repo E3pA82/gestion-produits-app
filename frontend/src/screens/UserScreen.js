@@ -1,213 +1,240 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ActivityIndicator,
+  TouchableOpacity,
+  ScrollView,
+  RefreshControl,
 } from 'react-native';
+import { useAuth } from '../context/AuthContext';
+import API from '../api/axios';
+import ProduitForm from '../components/ProduitForm';
+import ProduitList from '../components/ProduitList';
+import StatsBar from '../components/StatsBar';
+import Charts from '../components/Charts';
 
-const StatsBar = ({ stats, isLoading }) => {
+const UserScreen = ({ navigation }) => {
+  const { user, logout } = useAuth();
+  const [produits, setProduits] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [produitToEdit, setProduitToEdit] = useState(null);
+  const [showCharts, setShowCharts] = useState(false);
 
-  const formatMontant = (montant) => {
-    if (montant === null || montant === undefined) return '0.00';
-    return montant.toLocaleString('fr-FR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+  const fetchProduits = async () => {
+    try {
+      const response = await API.get('/produits');
+      setProduits(response.data.produits);
+    } catch (error) {
+      console.log('Erreur chargement produits :', error);
+    }
+  };
+
+  const fetchStats = async () => {
+    setStatsLoading(true);
+    try {
+      const response = await API.get('/produits/stats');
+      setStats(response.data.stats);
+    } catch (error) {
+      console.log('Erreur chargement stats :', error);
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  const loadData = async () => {
+    setIsLoading(true);
+    await Promise.all([fetchProduits(), fetchStats()]);
+    setIsLoading(false);
+  };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await Promise.all([fetchProduits(), fetchStats()]);
+    setRefreshing(false);
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleFormSuccess = () => {
+    setProduitToEdit(null);
+    fetchProduits();
+    fetchStats();
+  };
+
+  const handleCancelEdit = () => {
+    setProduitToEdit(null);
+  };
+
+  const handleEdit = (produit) => {
+    setProduitToEdit(produit);
+  };
+
+  const handleRefreshList = () => {
+    fetchProduits();
+    fetchStats();
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Login' }],
     });
   };
 
-  if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <ActivityIndicator size="small" color="#e94560" />
-        <Text style={styles.loadingText}>Chargement des statistiques...</Text>
-      </View>
-    );
-  }
-
-  if (!stats) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.noDataText}>Aucune statistique disponible</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Statistiques des montants</Text>
-
-      <View style={styles.statsRow}>
-        <View style={[styles.statCard, styles.minCard]}>
-          <View style={styles.iconContainer}>
-            <Text style={styles.icon}>MIN</Text>
-          </View>
-          <View style={styles.statContent}>
-            <Text style={styles.statLabel}>Montant Minimum</Text>
-            <Text style={[styles.statValue, styles.minValue]}>
-              {formatMontant(stats.montant_min)} DA
-            </Text>
-          </View>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>Espace Utilisateur</Text>
+          <Text style={styles.welcome}>Bienvenue, {user?.username} !</Text>
         </View>
-
-        <View style={[styles.statCard, styles.maxCard]}>
-          <View style={styles.iconContainer}>
-            <Text style={styles.icon}>MAX</Text>
-          </View>
-          <View style={styles.statContent}>
-            <Text style={styles.statLabel}>Montant Maximum</Text>
-            <Text style={[styles.statValue, styles.maxValue]}>
-              {formatMontant(stats.montant_max)} DA
-            </Text>
-          </View>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity 
+            style={styles.chartButton} 
+            onPress={() => setShowCharts(true)}
+          >
+            <Text style={styles.chartButtonText}>Stats</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <Text style={styles.logoutText}>Sortir</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
-      <View style={styles.totalCard}>
-        <View style={styles.totalHeader}>
-          <Text style={styles.totalIcon}>TOTAL</Text>
-          <Text style={styles.totalLabel}>Montant Total des Produits</Text>
-        </View>
-        <Text style={styles.totalValue}>
-          {formatMontant(stats.montant_total)} DA
-        </Text>
-        <Text style={styles.productCount}>
-          {stats.nombre_produits} produit(s) en stock
-        </Text>
-      </View>
+      <ScrollView
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#e94560"
+            colors={['#e94560']}
+          />
+        }
+      >
+        <ProduitForm
+          produitToEdit={produitToEdit}
+          onSuccess={handleFormSuccess}
+          onCancelEdit={handleCancelEdit}
+        />
 
-      <View style={styles.formulaContainer}>
-        <Text style={styles.formulaText}>
-          Montant = Prix x Quantite
-        </Text>
-      </View>
+        <ProduitList
+          produits={produits}
+          isLoading={isLoading}
+          onEdit={handleEdit}
+          onRefresh={handleRefreshList}
+          refreshing={refreshing}
+        />
+
+        <StatsBar
+          stats={stats}
+          isLoading={statsLoading}
+        />
+
+        {/* Bouton pour ouvrir les graphiques */}
+        <TouchableOpacity 
+          style={styles.openChartsButton}
+          onPress={() => setShowCharts(true)}
+        >
+          <Text style={styles.openChartsIcon}>BAR</Text>
+          <Text style={styles.openChartsText}>Voir les graphiques</Text>
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* Modal des graphiques */}
+      <Charts 
+        stats={stats} 
+        visible={showCharts} 
+        onClose={() => setShowCharts(false)} 
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#16213e',
-    borderRadius: 15,
-    padding: 20,
-    marginBottom: 20,
+    flex: 1,
+    backgroundColor: '#1a1a2e',
   },
-  title: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 15,
-    textAlign: 'center',
-  },
-  loadingText: {
-    color: '#a0a0b0',
-    textAlign: 'center',
-    marginTop: 10,
-    fontSize: 14,
-  },
-  noDataText: {
-    color: '#a0a0b0',
-    textAlign: 'center',
-    fontSize: 14,
-    fontStyle: 'italic',
-  },
-  statsRow: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 15,
+    alignItems: 'center',
+    padding: 20,
+    paddingTop: 50,
+    backgroundColor: '#16213e',
   },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#0f3460',
-    borderRadius: 12,
-    padding: 15,
-    marginHorizontal: 5,
-    borderLeftWidth: 4,
-  },
-  minCard: {
-    borderLeftColor: '#4ade80',
-  },
-  maxCard: {
-    borderLeftColor: '#f59e0b',
-  },
-  iconContainer: {
-    marginBottom: 8,
-  },
-  icon: {
-    fontSize: 10,
+  title: {
+    fontSize: 20,
     fontWeight: 'bold',
+    color: '#e94560',
+  },
+  welcome: {
+    fontSize: 14,
     color: '#a0a0b0',
-    letterSpacing: 1,
+    marginTop: 2,
   },
-  statContent: {
-    flex: 1,
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  statLabel: {
-    color: '#a0a0b0',
-    fontSize: 11,
-    marginBottom: 5,
+  chartButton: {
+    backgroundColor: '#3b82f6',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
-  statValue: {
+  chartButtonText: {
+    color: '#fff',
     fontSize: 14,
     fontWeight: 'bold',
   },
-  minValue: {
-    color: '#4ade80',
+  logoutButton: {
+    backgroundColor: '#e94560',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 15,
   },
-  maxValue: {
-    color: '#f59e0b',
-  },
-  totalCard: {
-    backgroundColor: '#0f3460',
-    borderRadius: 12,
-    padding: 20,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#e94560',
-  },
-  totalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  totalIcon: {
-    fontSize: 12,
+  logoutText: {
+    color: '#fff',
+    fontSize: 14,
     fontWeight: 'bold',
-    color: '#e94560',
-    backgroundColor: '#1a1a2e',
+  },
+  scrollView: {
+    flex: 1,
+    padding: 15,
+  },
+  openChartsButton: {
+    backgroundColor: '#3b82f6',
+    borderRadius: 15,
+    padding: 20,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  openChartsIcon: {
+    fontSize: 12,
+    marginRight: 10,
+    color: '#fff',
+    fontWeight: 'bold',
+    backgroundColor: '#1e40af',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 5,
-    marginRight: 10,
-    letterSpacing: 1,
   },
-  totalLabel: {
-    color: '#a0a0b0',
-    fontSize: 12,
-  },
-  totalValue: {
-    color: '#e94560',
-    fontSize: 28,
+  openChartsText: {
+    color: '#fff',
+    fontSize: 16,
     fontWeight: 'bold',
-    marginVertical: 5,
-  },
-  productCount: {
-    color: '#a0a0b0',
-    fontSize: 12,
-    marginTop: 5,
-  },
-  formulaContainer: {
-    marginTop: 15,
-    paddingTop: 15,
-    borderTopWidth: 1,
-    borderTopColor: '#0f3460',
-    alignItems: 'center',
-  },
-  formulaText: {
-    color: '#666',
-    fontSize: 11,
-    fontStyle: 'italic',
   },
 });
 
-export default StatsBar;
+export default UserScreen;
