@@ -1,22 +1,34 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// ⚠️ REMPLACE par ton IP locale (ipconfig → Adresse IPv4)
+// REMPLACE par ton IP locale (ipconfig)
 const API_URL = 'http://192.168.88.174:3001/api';
 
 const API = axios.create({
   baseURL: API_URL,
-  timeout: 10000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
+// Variable pour stocker la fonction de logout (sera definie par AuthContext)
+let logoutCallback = null;
+
+export const setLogoutCallback = (callback) => {
+  logoutCallback = callback;
+};
+
+// Intercepteur requete : ajouter le token
 API.interceptors.request.use(
   async (config) => {
-    const token = await AsyncStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    try {
+      const token = await AsyncStorage.getItem('token');
+      if (token) {
+        config.headers.Authorization = 'Bearer ' + token;
+      }
+    } catch (error) {
+      console.log('Erreur lecture token :', error);
     }
     return config;
   },
@@ -25,13 +37,24 @@ API.interceptors.request.use(
   }
 );
 
+// Intercepteur reponse : gerer les erreurs globales
 API.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.response) {
+      // Token expire ou invalide
+      if (error.response.status === 401) {
+        console.log('Token expire ou invalide');
+        if (logoutCallback) {
+          await AsyncStorage.removeItem('token');
+          await AsyncStorage.removeItem('user');
+          logoutCallback();
+        }
+      }
       console.log('Erreur API :', error.response.status, error.response.data);
     } else if (error.request) {
-      console.log('Erreur réseau : impossible de joindre le serveur');
+      console.log('Erreur reseau : impossible de joindre le serveur');
+      error.message = 'Impossible de se connecter au serveur. Verifiez votre connexion.';
     }
     return Promise.reject(error);
   }

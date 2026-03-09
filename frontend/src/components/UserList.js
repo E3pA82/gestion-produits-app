@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Switch,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import API from '../api/axios';
 
 const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, currentUserId }) => {
@@ -121,7 +122,10 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
   if (users.length === 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.emptyText}>Aucun utilisateur</Text>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="people-outline" size={60} color="#a0a0b0" />
+          <Text style={styles.emptyText}>Aucun utilisateur</Text>
+        </View>
       </View>
     );
   }
@@ -158,14 +162,21 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
                   onPress={() => toggleRole(user)}
                   disabled={isCurrentUser}
                 >
+                  <Ionicons 
+                    name={user.role === 'admin' ? 'shield' : 'person'} 
+                    size={12} 
+                    color="#000" 
+                  />
                   <Text style={styles.roleText}>
                     {user.role.toUpperCase()}
-                    {!isCurrentUser && ' ↔'}
                   </Text>
                 </TouchableOpacity>
 
                 <View style={styles.statusContainer}>
-                  <Text style={styles.statusLabel}>
+                  <Text style={[
+                    styles.statusLabel,
+                    { color: user.is_active ? '#4ade80' : '#ef4444' }
+                  ]}>
                     {user.is_active ? 'Actif' : 'Inactif'}
                   </Text>
                   <Switch
@@ -173,7 +184,7 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
                     onValueChange={() => toggleActive(user)}
                     disabled={isCurrentUser}
                     trackColor={{ false: '#ef4444', true: '#4ade80' }}
-                    thumbColor={user.is_active ? '#fff' : '#fff'}
+                    thumbColor="#fff"
                     style={styles.switch}
                   />
                 </View>
@@ -187,14 +198,14 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
                 style={[styles.actionButton, styles.editButton]}
                 onPress={() => onEdit(user)}
               >
-                <Text style={styles.actionText}>E</Text>
+                <Ionicons name="pencil" size={16} color="#fff" />
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[styles.actionButton, styles.passwordButton]}
                 onPress={() => onResetPassword(user)}
               >
-                <Text style={styles.actionText}>P</Text>
+                <Ionicons name="key" size={16} color="#fff" />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -206,7 +217,7 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
                 onPress={() => handleDelete(user)}
                 disabled={isCurrentUser}
               >
-                <Text style={styles.actionText}>X</Text>
+                <Ionicons name="trash" size={16} color="#fff" />
               </TouchableOpacity>
             </View>
           </View>
@@ -215,11 +226,18 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
 
       <View style={styles.legendContainer}>
         <Text style={styles.legendTitle}>Legende des actions :</Text>
-        <Text style={styles.legendItem}>E = Editer le username</Text>
-        <Text style={styles.legendItem}>P = Reinitialiser mot de passe</Text>
-        <Text style={styles.legendItem}>X = Supprimer l'utilisateur</Text>
-        <Text style={styles.legendItem}>Role = Cliquer pour changer (user/admin)</Text>
-        <Text style={styles.legendItem}>Switch = Activer/Desactiver le compte</Text>
+        <View style={styles.legendRow}>
+          <Ionicons name="pencil" size={14} color="#f59e0b" />
+          <Text style={styles.legendItem}>Editer le username</Text>
+        </View>
+        <View style={styles.legendRow}>
+          <Ionicons name="key" size={14} color="#3b82f6" />
+          <Text style={styles.legendItem}>Reinitialiser mot de passe</Text>
+        </View>
+        <View style={styles.legendRow}>
+          <Ionicons name="trash" size={14} color="#ef4444" />
+          <Text style={styles.legendItem}>Supprimer l'utilisateur</Text>
+        </View>
       </View>
     </View>
   );
@@ -237,6 +255,15 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     color: '#a0a0b0',
+    marginTop: 10,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyText: {
+    color: '#a0a0b0',
+    fontSize: 16,
     marginTop: 10,
   },
   userCard: {
@@ -280,9 +307,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   roleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 5,
+    gap: 4,
   },
   adminBadge: {
     backgroundColor: '#ffd700',
@@ -300,9 +330,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statusLabel: {
-    color: '#a0a0b0',
     fontSize: 12,
     marginRight: 8,
+    fontWeight: '600',
   },
   switch: {
     transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }],
@@ -316,8 +346,8 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   actionButton: {
-    width: 35,
-    height: 30,
+    width: 36,
+    height: 32,
     borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
@@ -335,16 +365,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#444',
     opacity: 0.5,
   },
-  actionText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  emptyText: {
-    color: '#a0a0b0',
-    textAlign: 'center',
-    padding: 20,
-  },
   legendContainer: {
     backgroundColor: '#16213e',
     borderRadius: 10,
@@ -355,12 +375,17 @@ const styles = StyleSheet.create({
     color: '#ffd700',
     fontSize: 13,
     fontWeight: 'bold',
-    marginBottom: 8,
+    marginBottom: 10,
+  },
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 5,
+    gap: 8,
   },
   legendItem: {
     color: '#a0a0b0',
-    fontSize: 11,
-    marginBottom: 3,
+    fontSize: 12,
   },
 });
 

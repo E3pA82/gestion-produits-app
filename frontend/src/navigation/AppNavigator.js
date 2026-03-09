@@ -1,8 +1,8 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
 
+import LoadingScreen from '../components/LoadingScreen';
 import LoginScreen from '../screens/LoginScreen';
 import UserScreen from '../screens/UserScreen';
 import AdminScreen from '../screens/AdminScreen';
@@ -13,11 +13,7 @@ const AppNavigator = () => {
   const { loading } = useAuth();
 
   if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#e94560" />
-      </View>
-    );
+    return <LoadingScreen />;
   }
 
   return (
@@ -33,14 +29,5 @@ const AppNavigator = () => {
     </Stack.Navigator>
   );
 };
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#1a1a2e',
-  },
-});
 
 export default AppNavigator;

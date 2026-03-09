@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import API from '../api/axios';
+import API, { setLogoutCallback } from '../api/axios';
 
 const AuthContext = createContext();
 
@@ -9,7 +9,31 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
+  // Fonction logout
+  const logout = async () => {
+    try {
+      await AsyncStorage.removeItem('token');
+      await AsyncStorage.removeItem('user');
+    } catch (error) {
+      console.log('Erreur logout :', error);
+    }
+
+    setToken(null);
+    setUser(null);
+    setRole(null);
+  };
+
+  // Configurer le callback de logout pour l'intercepteur axios
+  useEffect(() => {
+    setLogoutCallback(() => {
+      setSessionExpired(true);
+      logout();
+    });
+  }, []);
+
+  // Au demarrage : verifier si un token existe
   useEffect(() => {
     const loadStoredAuth = async () => {
       try {
@@ -32,6 +56,7 @@ export const AuthProvider = ({ children }) => {
     loadStoredAuth();
   }, []);
 
+  // Fonction login
   const login = async (username, password) => {
     try {
       const response = await API.post('/auth/login', { username, password });
@@ -44,32 +69,24 @@ export const AuthProvider = ({ children }) => {
       setToken(newToken);
       setUser(newUser);
       setRole(newUser.role);
+      setSessionExpired(false);
 
       return { success: true, role: newUser.role };
     } catch (error) {
-      let message = 'Erreur de connexion au serveur.';
+      let message = 'Impossible de se connecter au serveur.';
 
       if (error.response) {
         message = error.response.data.message || message;
       } else if (error.request) {
-        message = 'Impossible de se connecter au serveur. Vérifiez votre connexion.';
+        message = 'Impossible de se connecter au serveur. Verifiez votre connexion.';
       }
 
       return { success: false, message };
     }
   };
 
-  const logout = async () => {
-    try {
-      await AsyncStorage.removeItem('token');
-      await AsyncStorage.removeItem('user');
-    } catch (error) {
-      console.log('Erreur logout :', error);
-    }
-
-    setToken(null);
-    setUser(null);
-    setRole(null);
+  const clearSessionExpired = () => {
+    setSessionExpired(false);
   };
 
   return (
@@ -82,6 +99,8 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         isAuthenticated: !!token,
+        sessionExpired,
+        clearSessionExpired,
       }}
     >
       {children}
@@ -92,7 +111,7 @@ export const AuthProvider = ({ children }) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth doit être utilisé dans un AuthProvider');
+    throw new Error('useAuth doit etre utilise dans un AuthProvider');
   }
   return context;
 };

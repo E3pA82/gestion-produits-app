@@ -7,53 +7,74 @@ import {
   ScrollView,
   RefreshControl,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
-import ProduitForm from '../components/ProduitForm';
 import ProduitList from '../components/ProduitList';
 import StatsBar from '../components/StatsBar';
 import Charts from '../components/Charts';
+import ProduitFormModal from '../components/ProduitFormModal';
+import ProduitDetailModal from '../components/ProduitDetailModal';
+import ErrorView from '../components/ErrorView';
 
 const UserScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
   const [produits, setProduits] = useState([]);
   const [stats, setStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [statsLoading, setStatsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [produitToEdit, setProduitToEdit] = useState(null);
+  const [error, setError] = useState(null);
   const [showCharts, setShowCharts] = useState(false);
+  const [showFormModal, setShowFormModal] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [produitToEdit, setProduitToEdit] = useState(null);
+  const [produitToView, setProduitToView] = useState(null);
 
   const fetchProduits = async () => {
     try {
       const response = await API.get('/produits');
       setProduits(response.data.produits);
-    } catch (error) {
-      console.log('Erreur chargement produits :', error);
+      return true;
+    } catch (err) {
+      console.log('Erreur chargement produits :', err);
+      return false;
     }
   };
 
   const fetchStats = async () => {
-    setStatsLoading(true);
     try {
       const response = await API.get('/produits/stats');
       setStats(response.data.stats);
-    } catch (error) {
-      console.log('Erreur chargement stats :', error);
-    } finally {
-      setStatsLoading(false);
+      return true;
+    } catch (err) {
+      console.log('Erreur chargement stats :', err);
+      return false;
     }
   };
 
   const loadData = async () => {
     setIsLoading(true);
-    await Promise.all([fetchProduits(), fetchStats()]);
+    setError(null);
+    
+    const [produitsOk, statsOk] = await Promise.all([fetchProduits(), fetchStats()]);
+    
+    if (!produitsOk && !statsOk) {
+      setError('Impossible de se connecter au serveur. Verifiez votre connexion.');
+    }
+    
     setIsLoading(false);
   };
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([fetchProduits(), fetchStats()]);
+    setError(null);
+    
+    const [produitsOk, statsOk] = await Promise.all([fetchProduits(), fetchStats()]);
+    
+    if (!produitsOk && !statsOk) {
+      setError('Impossible de se connecter au serveur. Verifiez votre connexion.');
+    }
+    
     setRefreshing(false);
   }, []);
 
@@ -61,21 +82,22 @@ const UserScreen = ({ navigation }) => {
     loadData();
   }, []);
 
-  const handleFormSuccess = () => {
+  const handleAdd = () => {
     setProduitToEdit(null);
-    fetchProduits();
-    fetchStats();
-  };
-
-  const handleCancelEdit = () => {
-    setProduitToEdit(null);
+    setShowFormModal(true);
   };
 
   const handleEdit = (produit) => {
     setProduitToEdit(produit);
+    setShowFormModal(true);
   };
 
-  const handleRefreshList = () => {
+  const handleViewDetail = (produit) => {
+    setProduitToView(produit);
+    setShowDetailModal(true);
+  };
+
+  const handleFormSuccess = () => {
     fetchProduits();
     fetchStats();
   };
@@ -93,59 +115,79 @@ const UserScreen = ({ navigation }) => {
           <Text style={styles.welcome}>Bienvenue, {user?.username} !</Text>
         </View>
         <View style={styles.headerButtons}>
-          <TouchableOpacity 
-            style={styles.chartButton} 
+          <TouchableOpacity
+            style={styles.chartButton}
             onPress={() => setShowCharts(true)}
           >
-            <Text style={styles.chartButtonText}>Stats</Text>
+            <Ionicons name="bar-chart" size={18} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Text style={styles.logoutText}>Sortir</Text>
+            <Ionicons name="log-out-outline" size={18} color="#fff" />
           </TouchableOpacity>
         </View>
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor="#e94560"
-            colors={['#e94560']}
-          />
-        }
-      >
-        <ProduitForm
-          produitToEdit={produitToEdit}
-          onSuccess={handleFormSuccess}
-          onCancelEdit={handleCancelEdit}
-        />
-
-        <ProduitList
-          produits={produits}
-          isLoading={isLoading}
-          onEdit={handleEdit}
-          onRefresh={handleRefreshList}
-        />
-
-        <StatsBar
-          stats={stats}
-          isLoading={statsLoading}
-        />
-
-        <TouchableOpacity 
-          style={styles.openChartsButton}
-          onPress={() => setShowCharts(true)}
+      {error && !isLoading ? (
+        <ErrorView message={error} onRetry={loadData} />
+      ) : (
+        <ScrollView
+          style={styles.scrollView}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#e94560"
+              colors={['#e94560']}
+            />
+          }
         >
-          <Text style={styles.openChartsText}>Voir les graphiques</Text>
-        </TouchableOpacity>
-      </ScrollView>
+          <View style={styles.listHeader}>
+            <Text style={styles.listTitle}>
+              Produits ({produits.length})
+            </Text>
+            <TouchableOpacity style={styles.addButton} onPress={handleAdd}>
+              <Ionicons name="add" size={20} color="#fff" />
+              <Text style={styles.addButtonText}>Ajouter</Text>
+            </TouchableOpacity>
+          </View>
 
-      <Charts 
-        stats={stats} 
-        visible={showCharts} 
-        onClose={() => setShowCharts(false)} 
+          <ProduitList
+            produits={produits}
+            isLoading={isLoading}
+            onEdit={handleEdit}
+            onViewDetail={handleViewDetail}
+            onRefresh={onRefresh}
+          />
+
+          <StatsBar stats={stats} isLoading={isLoading} />
+
+          <TouchableOpacity
+            style={styles.openChartsButton}
+            onPress={() => setShowCharts(true)}
+          >
+            <Ionicons name="stats-chart" size={22} color="#fff" />
+            <Text style={styles.openChartsText}>Voir les graphiques</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
+
+      <ProduitFormModal
+        visible={showFormModal}
+        onClose={() => setShowFormModal(false)}
+        onSuccess={handleFormSuccess}
+        produitToEdit={produitToEdit}
+      />
+
+      <ProduitDetailModal
+        visible={showDetailModal}
+        onClose={() => setShowDetailModal(false)}
+        produit={produitToView}
+      />
+
+      <Charts
+        stats={stats}
+        visible={showCharts}
+        onClose={() => setShowCharts(false)}
       />
     </View>
   );
@@ -170,7 +212,7 @@ const styles = StyleSheet.create({
     color: '#e94560',
   },
   welcome: {
-    fontSize: 14,
+    fontSize: 13,
     color: '#a0a0b0',
     marginTop: 2,
   },
@@ -181,35 +223,51 @@ const styles = StyleSheet.create({
   chartButton: {
     backgroundColor: '#3b82f6',
     borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  chartButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
+    padding: 10,
   },
   logoutButton: {
     backgroundColor: '#e94560',
     borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 15,
-  },
-  logoutText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
+    padding: 10,
   },
   scrollView: {
     flex: 1,
     padding: 15,
   },
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  listTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#4ade80',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    gap: 5,
+  },
+  addButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
   openChartsButton: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: '#3b82f6',
     borderRadius: 15,
-    padding: 20,
-    alignItems: 'center',
+    padding: 18,
     marginBottom: 30,
+    gap: 10,
   },
   openChartsText: {
     color: '#fff',

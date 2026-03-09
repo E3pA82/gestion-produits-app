@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Modal,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BarChart, PieChart } from 'react-native-chart-kit';
 
 const screenWidth = Dimensions.get('window').width;
@@ -20,7 +21,6 @@ const Charts = ({ stats, visible, onClose }) => {
 
   const { montant_min, montant_max, montant_total } = stats;
 
-  // Donnees pour l histogramme
   const barData = {
     labels: ['Min', 'Max', 'Total'],
     datasets: [
@@ -34,7 +34,6 @@ const Charts = ({ stats, visible, onClose }) => {
     ],
   };
 
-  // Donnees pour le camembert
   const autres = Math.max(0, montant_total - montant_min - montant_max);
   
   const pieData = [
@@ -61,7 +60,6 @@ const Charts = ({ stats, visible, onClose }) => {
     },
   ];
 
-  // Filtrer les valeurs nulles pour le camembert
   const pieDataFiltered = pieData.filter(item => item.montant > 0);
 
   const chartConfig = {
@@ -73,11 +71,6 @@ const Charts = ({ stats, visible, onClose }) => {
     labelColor: (opacity = 1) => `rgba(255, 255, 255, ${opacity})`,
     style: {
       borderRadius: 16,
-    },
-    propsForDots: {
-      r: '6',
-      strokeWidth: '2',
-      stroke: '#e94560',
     },
     barPercentage: 0.7,
   };
@@ -91,6 +84,10 @@ const Charts = ({ stats, visible, onClose }) => {
     return montant.toFixed(0);
   };
 
+  const formatFullMontant = (montant) => {
+    return montant.toLocaleString('fr-FR');
+  };
+
   return (
     <Modal
       visible={visible}
@@ -102,13 +99,12 @@ const Charts = ({ stats, visible, onClose }) => {
         <View style={styles.header}>
           <Text style={styles.title}>Graphiques des Montants</Text>
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Text style={styles.closeButtonText}>X</Text>
+            <Ionicons name="close" size={24} color="#fff" />
           </TouchableOpacity>
         </View>
 
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           
-          {/* Histogramme */}
           <View style={styles.chartContainer}>
             <Text style={styles.chartTitle}>Histogramme des Montants</Text>
             <Text style={styles.chartSubtitle}>Comparaison Min / Max / Total</Text>
@@ -118,13 +114,7 @@ const Charts = ({ stats, visible, onClose }) => {
                 data={barData}
                 width={screenWidth - 40}
                 height={250}
-                chartConfig={{
-                  ...chartConfig,
-                  color: (opacity = 1, index) => {
-                    const colors = ['#4ade80', '#f59e0b', '#e94560'];
-                    return colors[index % colors.length] || `rgba(233, 69, 96, ${opacity})`;
-                  },
-                }}
+                chartConfig={chartConfig}
                 style={styles.chart}
                 showValuesOnTopOfBars={true}
                 fromZero={true}
@@ -136,20 +126,19 @@ const Charts = ({ stats, visible, onClose }) => {
             <View style={styles.legendContainer}>
               <View style={styles.legendItem}>
                 <View style={[styles.legendColor, { backgroundColor: '#4ade80' }]} />
-                <Text style={styles.legendText}>Min: {formatMontant(montant_min)} DA</Text>
+                <Text style={styles.legendText}>Min: {formatMontant(montant_min)} MGA</Text>
               </View>
               <View style={styles.legendItem}>
                 <View style={[styles.legendColor, { backgroundColor: '#f59e0b' }]} />
-                <Text style={styles.legendText}>Max: {formatMontant(montant_max)} DA</Text>
+                <Text style={styles.legendText}>Max: {formatMontant(montant_max)} MGA</Text>
               </View>
               <View style={styles.legendItem}>
                 <View style={[styles.legendColor, { backgroundColor: '#e94560' }]} />
-                <Text style={styles.legendText}>Total: {formatMontant(montant_total)} DA</Text>
+                <Text style={styles.legendText}>Total: {formatMontant(montant_total)} MGA</Text>
               </View>
             </View>
           </View>
 
-          {/* Camembert */}
           <View style={styles.chartContainer}>
             <Text style={styles.chartTitle}>Repartition des Montants</Text>
             <Text style={styles.chartSubtitle}>Distribution en pourcentage</Text>
@@ -169,6 +158,7 @@ const Charts = ({ stats, visible, onClose }) => {
               />
             ) : (
               <View style={styles.noDataContainer}>
+                <Ionicons name="pie-chart-outline" size={50} color="#a0a0b0" />
                 <Text style={styles.noDataText}>Pas assez de donnees</Text>
               </View>
             )}
@@ -176,43 +166,42 @@ const Charts = ({ stats, visible, onClose }) => {
             <View style={styles.detailsContainer}>
               <Text style={styles.detailsTitle}>Details :</Text>
               <Text style={styles.detailsText}>
-                Montant Minimum : {montant_min.toLocaleString('fr-FR')} DA
+                Montant Minimum : {formatFullMontant(montant_min)} MGA
               </Text>
               <Text style={styles.detailsText}>
-                Montant Maximum : {montant_max.toLocaleString('fr-FR')} DA
+                Montant Maximum : {formatFullMontant(montant_max)} MGA
               </Text>
               <Text style={styles.detailsText}>
-                Autres montants : {autres.toLocaleString('fr-FR')} DA
+                Autres montants : {formatFullMontant(autres)} MGA
               </Text>
               <Text style={[styles.detailsText, styles.totalText]}>
-                Total : {montant_total.toLocaleString('fr-FR')} DA
+                Total : {formatFullMontant(montant_total)} MGA
               </Text>
             </View>
           </View>
 
-          {/* Resume */}
           <View style={styles.summaryContainer}>
             <Text style={styles.summaryTitle}>Resume</Text>
             <View style={styles.summaryRow}>
               <View style={styles.summaryCard}>
+                <Ionicons name="swap-vertical" size={24} color="#8b5cf6" />
                 <Text style={styles.summaryLabel}>Ecart</Text>
                 <Text style={styles.summaryValue}>
-                  {(montant_max - montant_min).toLocaleString('fr-FR')} DA
+                  {formatFullMontant(montant_max - montant_min)} MGA
                 </Text>
               </View>
               <View style={styles.summaryCard}>
+                <Ionicons name="cube" size={24} color="#4ade80" />
                 <Text style={styles.summaryLabel}>Produits</Text>
                 <Text style={styles.summaryValue}>{stats.nombre_produits}</Text>
               </View>
             </View>
             {stats.nombre_produits > 0 && (
-              <View style={styles.summaryCard}>
+              <View style={[styles.summaryCard, { marginHorizontal: 0 }]}>
+                <Ionicons name="calculator" size={24} color="#3b82f6" />
                 <Text style={styles.summaryLabel}>Moyenne par produit</Text>
                 <Text style={styles.summaryValue}>
-                  {(montant_total / stats.nombre_produits).toLocaleString('fr-FR', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })} DA
+                  {formatFullMontant(Math.round(montant_total / stats.nombre_produits))} MGA
                 </Text>
               </View>
             )}
@@ -243,17 +232,12 @@ const styles = StyleSheet.create({
     color: '#e94560',
   },
   closeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#e94560',
-    width: 35,
-    height: 35,
-    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  closeButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
   },
   scrollView: {
     flex: 1,
@@ -302,7 +286,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: '#a0a0b0',
-    fontSize: 11,
+    fontSize: 10,
   },
   noDataContainer: {
     height: 150,
@@ -312,6 +296,7 @@ const styles = StyleSheet.create({
   noDataText: {
     color: '#a0a0b0',
     fontSize: 14,
+    marginTop: 10,
   },
   detailsContainer: {
     marginTop: 15,
@@ -365,11 +350,12 @@ const styles = StyleSheet.create({
   summaryLabel: {
     color: '#a0a0b0',
     fontSize: 12,
+    marginTop: 8,
     marginBottom: 5,
   },
   summaryValue: {
     color: '#4ade80',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: 'bold',
   },
 });

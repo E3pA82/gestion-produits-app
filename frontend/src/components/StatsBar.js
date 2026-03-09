@@ -5,14 +5,15 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 const StatsBar = ({ stats, isLoading }) => {
 
   const formatMontant = (montant) => {
-    if (montant === null || montant === undefined) return '0.00';
+    if (montant === null || montant === undefined) return '0';
     return montant.toLocaleString('fr-FR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     });
   };
 
@@ -39,46 +40,32 @@ const StatsBar = ({ stats, isLoading }) => {
 
       <View style={styles.statsRow}>
         <View style={[styles.statCard, styles.minCard]}>
-          <View style={styles.iconContainer}>
-            <Text style={styles.icon}>MIN</Text>
-          </View>
-          <View style={styles.statContent}>
-            <Text style={styles.statLabel}>Montant Minimum</Text>
-            <Text style={[styles.statValue, styles.minValue]}>
-              {formatMontant(stats.montant_min)} DA
-            </Text>
-          </View>
+          <Ionicons name="trending-down" size={24} color="#4ade80" />
+          <Text style={styles.statLabel}>Minimum</Text>
+          <Text style={[styles.statValue, styles.minValue]}>
+            {formatMontant(stats.montant_min)}
+          </Text>
+          <Text style={styles.currency}>MGA</Text>
         </View>
 
         <View style={[styles.statCard, styles.maxCard]}>
-          <View style={styles.iconContainer}>
-            <Text style={styles.icon}>MAX</Text>
-          </View>
-          <View style={styles.statContent}>
-            <Text style={styles.statLabel}>Montant Maximum</Text>
-            <Text style={[styles.statValue, styles.maxValue]}>
-              {formatMontant(stats.montant_max)} DA
-            </Text>
-          </View>
+          <Ionicons name="trending-up" size={24} color="#f59e0b" />
+          <Text style={styles.statLabel}>Maximum</Text>
+          <Text style={[styles.statValue, styles.maxValue]}>
+            {formatMontant(stats.montant_max)}
+          </Text>
+          <Text style={styles.currency}>MGA</Text>
         </View>
       </View>
 
       <View style={styles.totalCard}>
-        <View style={styles.totalHeader}>
-          <Text style={styles.totalIcon}>TOTAL</Text>
-          <Text style={styles.totalLabel}>Montant Total des Produits</Text>
-        </View>
+        <Ionicons name="calculator" size={28} color="#e94560" />
+        <Text style={styles.totalLabel}>Montant Total</Text>
         <Text style={styles.totalValue}>
-          {formatMontant(stats.montant_total)} DA
+          {formatMontant(stats.montant_total)} MGA
         </Text>
         <Text style={styles.productCount}>
-          {stats.nombre_produits} produit(s) en stock
-        </Text>
-      </View>
-
-      <View style={styles.formulaContainer}>
-        <Text style={styles.formulaText}>
-          Montant = Prix x Quantite
+          {stats.nombre_produits} produit(s)
         </Text>
       </View>
     </View>
@@ -90,7 +77,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#16213e',
     borderRadius: 15,
     padding: 20,
-    marginBottom: 20,
+    marginBottom: 15,
   },
   title: {
     fontSize: 16,
@@ -103,13 +90,10 @@ const styles = StyleSheet.create({
     color: '#a0a0b0',
     textAlign: 'center',
     marginTop: 10,
-    fontSize: 14,
   },
   noDataText: {
     color: '#a0a0b0',
     textAlign: 'center',
-    fontSize: 14,
-    fontStyle: 'italic',
   },
   statsRow: {
     flexDirection: 'row',
@@ -122,6 +106,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 15,
     marginHorizontal: 5,
+    alignItems: 'center',
     borderLeftWidth: 4,
   },
   minCard: {
@@ -130,32 +115,26 @@ const styles = StyleSheet.create({
   maxCard: {
     borderLeftColor: '#f59e0b',
   },
-  iconContainer: {
-    marginBottom: 8,
-  },
-  icon: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#a0a0b0',
-    letterSpacing: 1,
-  },
-  statContent: {
-    flex: 1,
-  },
   statLabel: {
     color: '#a0a0b0',
-    fontSize: 11,
-    marginBottom: 5,
+    fontSize: 12,
+    marginTop: 8,
   },
   statValue: {
-    fontSize: 14,
+    fontSize: 18,
     fontWeight: 'bold',
+    marginTop: 4,
   },
   minValue: {
     color: '#4ade80',
   },
   maxValue: {
     color: '#f59e0b',
+  },
+  currency: {
+    color: '#666',
+    fontSize: 10,
+    marginTop: 2,
   },
   totalCard: {
     backgroundColor: '#0f3460',
@@ -165,48 +144,21 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#e94560',
   },
-  totalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  totalIcon: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#e94560',
-    backgroundColor: '#1a1a2e',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 5,
-    marginRight: 10,
-    letterSpacing: 1,
-  },
   totalLabel: {
     color: '#a0a0b0',
-    fontSize: 12,
+    fontSize: 14,
+    marginTop: 8,
   },
   totalValue: {
     color: '#e94560',
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: 'bold',
-    marginVertical: 5,
-  },
-  productCount: {
-    color: '#a0a0b0',
-    fontSize: 12,
     marginTop: 5,
   },
-  formulaContainer: {
-    marginTop: 15,
-    paddingTop: 15,
-    borderTopWidth: 1,
-    borderTopColor: '#0f3460',
-    alignItems: 'center',
-  },
-  formulaText: {
+  productCount: {
     color: '#666',
-    fontSize: 11,
-    fontStyle: 'italic',
+    fontSize: 12,
+    marginTop: 5,
   },
 });
 
