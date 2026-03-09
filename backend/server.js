@@ -3,6 +3,7 @@ const cors = require('cors');
 require('dotenv').config();
 
 const pool = require('./config/db');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -11,7 +12,7 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-// Route de test de santé
+// Route de santé
 app.get('/api/health', async (req, res) => {
   try {
     const result = await pool.query('SELECT NOW()');
@@ -29,8 +30,13 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Démarrage du serveur
+// Routes
+app.use('/api/auth', authRoutes);
+
+// Démarrage
 app.listen(PORT, () => {
   console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
   console.log(`🩺 Health check : http://localhost:${PORT}/api/health`);
+  console.log(`🔐 Auth : POST http://localhost:${PORT}/api/auth/login`);
+  console.log(`📝 Register : POST http://localhost:${PORT}/api/auth/register`);
 });
