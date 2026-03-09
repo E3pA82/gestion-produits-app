@@ -7,28 +7,25 @@ const AdminScreen = ({ navigation }) => {
 
   const handleLogout = async () => {
     await logout();
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'Login' }],
-    });
+    navigation.replace('Login');
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>🛡️ Espace Administrateur</Text>
+      <Text style={styles.title}>Espace Administrateur</Text>
       <Text style={styles.welcome}>Bienvenue, {user?.username} !</Text>
-      <Text style={styles.info}>Rôle : {user?.role}</Text>
+      <Text style={styles.info}>Role : {user?.role}</Text>
 
       <View style={styles.placeholder}>
         <Text style={styles.placeholderText}>
-          👥 La gestion des utilisateurs sera ici{'\n'}
-          📦 La supervision des produits sera ici{'\n'}
+          La gestion des utilisateurs sera ici{'\n'}
+          La supervision des produits sera ici{'\n'}
           (Prochains commits)
         </Text>
       </View>
 
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.logoutText}>🚪 Se déconnecter</Text>
+        <Text style={styles.logoutText}>Se deconnecter</Text>
       </TouchableOpacity>
     </View>
   );

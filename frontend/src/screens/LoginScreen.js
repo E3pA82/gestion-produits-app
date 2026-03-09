@@ -35,18 +35,12 @@ const LoginScreen = ({ navigation }) => {
 
       if (result.success) {
         if (result.role === 'admin') {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'Admin' }],
-          });
+          navigation.replace('Admin');
         } else {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'User' }],
-          });
+          navigation.replace('User');
         }
       } else {
-        Alert.alert('Échec de connexion', result.message);
+        Alert.alert('Echec de connexion', result.message);
       }
     } catch (error) {
       Alert.alert('Erreur', 'Une erreur inattendue est survenue.');
@@ -61,7 +55,7 @@ const LoginScreen = ({ navigation }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.card}>
-        <Text style={styles.icon}>📦</Text>
+        <Text style={styles.icon}>BOX</Text>
         <Text style={styles.title}>Gestion des Produits</Text>
         <Text style={styles.subtitle}>Connectez-vous pour continuer</Text>
 
@@ -130,8 +124,13 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   icon: {
-    fontSize: 50,
+    fontSize: 14,
     marginBottom: 10,
+    color: '#e94560',
+    backgroundColor: '#0f3460',
+    padding: 15,
+    borderRadius: 10,
+    fontWeight: 'bold',
   },
   title: {
     fontSize: 24,

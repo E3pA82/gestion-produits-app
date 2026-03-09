@@ -10,7 +10,7 @@ import AdminScreen from '../screens/AdminScreen';
 const Stack = createNativeStackNavigator();
 
 const AppNavigator = () => {
-  const { loading, isAuthenticated, role } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return (
@@ -27,19 +27,9 @@ const AppNavigator = () => {
         animation: 'slide_from_right',
       }}
     >
-      {!isAuthenticated ? (
-        <Stack.Screen name="Login" component={LoginScreen} />
-      ) : role === 'admin' ? (
-        <>
-          <Stack.Screen name="Admin" component={AdminScreen} />
-          <Stack.Screen name="Login" component={LoginScreen} />
-        </>
-      ) : (
-        <>
-          <Stack.Screen name="User" component={UserScreen} />
-          <Stack.Screen name="Login" component={LoginScreen} />
-        </>
-      )}
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="User" component={UserScreen} />
+      <Stack.Screen name="Admin" component={AdminScreen} />
     </Stack.Navigator>
   );
 };

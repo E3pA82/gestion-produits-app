@@ -82,10 +82,7 @@ const UserScreen = ({ navigation }) => {
 
   const handleLogout = async () => {
     await logout();
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'Login' }],
-    });
+    navigation.replace('Login');
   };
 
   return (
@@ -130,7 +127,6 @@ const UserScreen = ({ navigation }) => {
           isLoading={isLoading}
           onEdit={handleEdit}
           onRefresh={handleRefreshList}
-          refreshing={refreshing}
         />
 
         <StatsBar
@@ -138,17 +134,14 @@ const UserScreen = ({ navigation }) => {
           isLoading={statsLoading}
         />
 
-        {/* Bouton pour ouvrir les graphiques */}
         <TouchableOpacity 
           style={styles.openChartsButton}
           onPress={() => setShowCharts(true)}
         >
-          <Text style={styles.openChartsIcon}>BAR</Text>
           <Text style={styles.openChartsText}>Voir les graphiques</Text>
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Modal des graphiques */}
       <Charts 
         stats={stats} 
         visible={showCharts} 
@@ -215,20 +208,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#3b82f6',
     borderRadius: 15,
     padding: 20,
-    flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 30,
-  },
-  openChartsIcon: {
-    fontSize: 12,
-    marginRight: 10,
-    color: '#fff',
-    fontWeight: 'bold',
-    backgroundColor: '#1e40af',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 5,
   },
   openChartsText: {
     color: '#fff',

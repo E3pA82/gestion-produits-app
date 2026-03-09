@@ -2,7 +2,6 @@ import React from 'react';
 import {
   View,
   Text,
-  FlatList,
   TouchableOpacity,
   StyleSheet,
   Alert,
@@ -15,7 +14,6 @@ const ProduitList = ({
   isLoading,
   onEdit,
   onRefresh,
-  refreshing,
 }) => {
 
   const handleDelete = (produit) => {
@@ -66,58 +64,6 @@ const ProduitList = ({
     });
   };
 
-  const renderHeader = () => (
-    <View style={styles.headerRow}>
-      <Text style={[styles.headerCell, styles.cellNum]}>N</Text>
-      <Text style={[styles.headerCell, styles.cellDesign]}>Designation</Text>
-      <Text style={[styles.headerCell, styles.cellPrix]}>Prix</Text>
-      <Text style={[styles.headerCell, styles.cellQte]}>Qte</Text>
-      <Text style={[styles.headerCell, styles.cellMontant]}>Montant</Text>
-      <Text style={[styles.headerCell, styles.cellActions]}>Actions</Text>
-    </View>
-  );
-
-  const renderItem = ({ item, index }) => {
-    const montant = parseFloat(item.prix) * parseInt(item.quantite);
-    const isEven = index % 2 === 0;
-
-    return (
-      <View style={[styles.row, isEven ? styles.rowEven : styles.rowOdd]}>
-        <Text style={[styles.cell, styles.cellNum]}>{item.num_produit}</Text>
-        <Text style={[styles.cell, styles.cellDesign]} numberOfLines={1}>
-          {item.design}
-        </Text>
-        <Text style={[styles.cell, styles.cellPrix]}>{formatPrix(item.prix)}</Text>
-        <Text style={[styles.cell, styles.cellQte]}>{item.quantite}</Text>
-        <Text style={[styles.cell, styles.cellMontant, styles.montantText]}>
-          {formatMontant(montant)}
-        </Text>
-        <View style={[styles.cell, styles.cellActions, styles.actionsContainer]}>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.editButton]}
-            onPress={() => onEdit(item)}
-          >
-            <Text style={styles.actionIcon}>E</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.deleteButton]}
-            onPress={() => handleDelete(item)}
-          >
-            <Text style={styles.actionIcon}>X</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
-
-  const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyIcon}>📦</Text>
-      <Text style={styles.emptyText}>Aucun produit</Text>
-      <Text style={styles.emptySubtext}>Ajoutez votre premier produit</Text>
-    </View>
-  );
-
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
@@ -127,21 +73,69 @@ const ProduitList = ({
     );
   }
 
+  if (produits.length === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Liste des produits (0)</Text>
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyIcon}>BOX</Text>
+          <Text style={styles.emptyText}>Aucun produit</Text>
+          <Text style={styles.emptySubtext}>Ajoutez votre premier produit</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Liste des produits ({produits.length})</Text>
 
-      {produits.length > 0 && renderHeader()}
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <Text style={[styles.headerCell, styles.cellNum]}>N</Text>
+        <Text style={[styles.headerCell, styles.cellDesign]}>Designation</Text>
+        <Text style={[styles.headerCell, styles.cellPrix]}>Prix</Text>
+        <Text style={[styles.headerCell, styles.cellQte]}>Qte</Text>
+        <Text style={[styles.headerCell, styles.cellMontant]}>Montant</Text>
+        <Text style={[styles.headerCell, styles.cellActions]}>Act.</Text>
+      </View>
 
-      <FlatList
-        data={produits}
-        keyExtractor={(item) => item.num_produit.toString()}
-        renderItem={renderItem}
-        ListEmptyComponent={renderEmpty}
-        showsVerticalScrollIndicator={false}
-        style={styles.list}
-        nestedScrollEnabled={true}
-      />
+      {/* Rows */}
+      {produits.map((item, index) => {
+        const montant = parseFloat(item.prix) * parseInt(item.quantite);
+        const isEven = index % 2 === 0;
+
+        return (
+          <View 
+            key={item.num_produit} 
+            style={[styles.row, isEven ? styles.rowEven : styles.rowOdd]}
+          >
+            <Text style={[styles.cell, styles.cellNum]}>{item.num_produit}</Text>
+            <Text style={[styles.cell, styles.cellDesign]} numberOfLines={1}>
+              {item.design}
+            </Text>
+            <Text style={[styles.cell, styles.cellPrix]}>{formatPrix(item.prix)}</Text>
+            <Text style={[styles.cell, styles.cellQte]}>{item.quantite}</Text>
+            <Text style={[styles.cell, styles.cellMontant, styles.montantText]}>
+              {formatMontant(montant)}
+            </Text>
+            <View style={[styles.cell, styles.cellActions, styles.actionsContainer]}>
+              <TouchableOpacity
+                style={[styles.actionButton, styles.editButton]}
+                onPress={() => onEdit(item)}
+              >
+                <Text style={styles.actionIcon}>E</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.actionButton, styles.deleteButton]}
+                onPress={() => handleDelete(item)}
+              >
+                <Text style={styles.actionIcon}>X</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 };
@@ -152,7 +146,6 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     padding: 15,
     marginBottom: 15,
-    maxHeight: 400,
   },
   title: {
     fontSize: 16,
@@ -202,11 +195,11 @@ const styles = StyleSheet.create({
   },
   cell: {
     color: '#fff',
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'center',
   },
   cellNum: {
-    width: 30,
+    width: 25,
   },
   cellDesign: {
     flex: 1,
@@ -214,16 +207,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   cellPrix: {
-    width: 60,
+    width: 55,
   },
   cellQte: {
-    width: 35,
+    width: 30,
   },
   cellMontant: {
-    width: 70,
+    width: 65,
   },
   cellActions: {
-    width: 60,
+    width: 55,
   },
   montantText: {
     color: '#4ade80',
@@ -232,11 +225,11 @@ const styles = StyleSheet.create({
   actionsContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 5,
+    gap: 3,
   },
   actionButton: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     borderRadius: 5,
     justifyContent: 'center',
     alignItems: 'center',
@@ -249,19 +242,20 @@ const styles = StyleSheet.create({
   },
   actionIcon: {
     color: '#fff',
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: 'bold',
-  },
-  list: {
-    maxHeight: 300,
   },
   emptyContainer: {
     alignItems: 'center',
     paddingVertical: 40,
   },
   emptyIcon: {
-    fontSize: 50,
+    fontSize: 14,
     marginBottom: 10,
+    color: '#a0a0b0',
+    backgroundColor: '#0f3460',
+    padding: 10,
+    borderRadius: 10,
   },
   emptyText: {
     color: '#fff',
