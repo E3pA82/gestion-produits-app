@@ -6,11 +6,11 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
-  ActivityIndicator,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import ProduitForm from '../components/ProduitForm';
+import ProduitList from '../components/ProduitList';
 
 const UserScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
@@ -20,7 +20,6 @@ const UserScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [produitToEdit, setProduitToEdit] = useState(null);
 
-  // Charger les produits
   const fetchProduits = async () => {
     try {
       const response = await API.get('/produits');
@@ -30,7 +29,6 @@ const UserScreen = ({ navigation }) => {
     }
   };
 
-  // Charger les statistiques
   const fetchStats = async () => {
     try {
       const response = await API.get('/produits/stats');
@@ -40,38 +38,41 @@ const UserScreen = ({ navigation }) => {
     }
   };
 
-  // Charger toutes les données
   const loadData = async () => {
     setIsLoading(true);
     await Promise.all([fetchProduits(), fetchStats()]);
     setIsLoading(false);
   };
 
-  // Pull to refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await Promise.all([fetchProduits(), fetchStats()]);
     setRefreshing(false);
   }, []);
 
-  // Chargement initial
   useEffect(() => {
     loadData();
   }, []);
 
-  // Callback après ajout/modification
   const handleFormSuccess = () => {
     setProduitToEdit(null);
     fetchProduits();
     fetchStats();
   };
 
-  // Annuler l'édition
   const handleCancelEdit = () => {
     setProduitToEdit(null);
   };
 
-  // Déconnexion
+  const handleEdit = (produit) => {
+    setProduitToEdit(produit);
+  };
+
+  const handleRefreshList = () => {
+    fetchProduits();
+    fetchStats();
+  };
+
   const handleLogout = async () => {
     await logout();
     navigation.reset({
@@ -82,14 +83,13 @@ const UserScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>👤 Espace Utilisateur</Text>
+          <Text style={styles.title}>Espace Utilisateur</Text>
           <Text style={styles.welcome}>Bienvenue, {user?.username} !</Text>
         </View>
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Text style={styles.logoutText}>🚪</Text>
+          <Text style={styles.logoutText}>Sortir</Text>
         </TouchableOpacity>
       </View>
 
@@ -104,49 +104,23 @@ const UserScreen = ({ navigation }) => {
           />
         }
       >
-        {/* Formulaire */}
         <ProduitForm
           produitToEdit={produitToEdit}
           onSuccess={handleFormSuccess}
           onCancelEdit={handleCancelEdit}
         />
 
-        {/* Liste des produits (placeholder pour le prochain commit) */}
-        <View style={styles.listPlaceholder}>
-          <Text style={styles.sectionTitle}>📦 Liste des produits</Text>
+        <ProduitList
+          produits={produits}
+          isLoading={isLoading}
+          onEdit={handleEdit}
+          onRefresh={handleRefreshList}
+          refreshing={refreshing}
+        />
 
-          {isLoading ? (
-            <ActivityIndicator size="large" color="#e94560" />
-          ) : produits.length === 0 ? (
-            <Text style={styles.emptyText}>Aucun produit pour le moment.</Text>
-          ) : (
-            <View>
-              <Text style={styles.countText}>
-                {produits.length} produit(s) trouvé(s)
-              </Text>
-
-              {/* Aperçu simple des produits */}
-              {produits.map((produit) => (
-                <View key={produit.num_produit} style={styles.produitItem}>
-                  <View style={styles.produitInfo}>
-                    <Text style={styles.produitDesign}>{produit.design}</Text>
-                    <Text style={styles.produitDetails}>
-                      {parseFloat(produit.prix).toLocaleString('fr-FR')} DA × {produit.quantite}
-                    </Text>
-                  </View>
-                  <Text style={styles.produitMontant}>
-                    {produit.montant.toLocaleString('fr-FR')} DA
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Statistiques (placeholder) */}
         {stats && (
           <View style={styles.statsContainer}>
-            <Text style={styles.sectionTitle}>📊 Statistiques</Text>
+            <Text style={styles.sectionTitle}>Statistiques</Text>
             <View style={styles.statsRow}>
               <View style={styles.statBox}>
                 <Text style={styles.statLabel}>Minimum</Text>
@@ -198,71 +172,31 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   logoutButton: {
-    backgroundColor: '#0f3460',
+    backgroundColor: '#e94560',
     borderRadius: 10,
-    padding: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 15,
   },
   logoutText: {
-    fontSize: 20,
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
   scrollView: {
     flex: 1,
     padding: 15,
-  },
-  listPlaceholder: {
-    backgroundColor: '#16213e',
-    borderRadius: 15,
-    padding: 20,
-    marginBottom: 15,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 15,
-  },
-  emptyText: {
-    color: '#a0a0b0',
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  countText: {
-    color: '#a0a0b0',
-    fontSize: 13,
-    marginBottom: 10,
-  },
-  produitItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#0f3460',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
-  },
-  produitInfo: {
-    flex: 1,
-  },
-  produitDesign: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  produitDetails: {
-    color: '#a0a0b0',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  produitMontant: {
-    color: '#4ade80',
-    fontSize: 14,
-    fontWeight: 'bold',
   },
   statsContainer: {
     backgroundColor: '#16213e',
     borderRadius: 15,
     padding: 20,
     marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 15,
   },
   statsRow: {
     flexDirection: 'row',
