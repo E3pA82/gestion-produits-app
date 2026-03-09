@@ -16,6 +16,7 @@ Application mobile hybride React Native permettant la gestion complète de produ
 - [Prérequis](#-prérequis)
 - [Installation](#-installation)
 - [Configuration](#-configuration)
+- [Variables d'environnement](#variables-denvironnement)
 - [Lancement](#-lancement)
 - [Structure du projet](#-structure-du-projet)
 - [API Endpoints](#-api-endpoints)
@@ -50,7 +51,7 @@ Application mobile hybride React Native permettant la gestion complète de produ
 
 
 
-## 🛠 Stack technique
+##  Stack technique
 
 | Composant             | Technologie                            |
 |-----------------------|----------------------------------------|
