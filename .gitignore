@@ -1,3 +1,77 @@
+# ===========================
+# Dépendances
+# ===========================
 node_modules/
+*/node_modules/
+
+# ===========================
+# Variables d'environnement (IMPORTANT - NE JAMAIS COMMIT)
+# ===========================
 .env
+.env.local
+.env.development
+.env.production
+*.env
+backend/.env
+frontend/.env
+
+# ===========================
+# Expo
+# ===========================
 .expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# ===========================
+# Logs
+# ===========================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# ===========================
+# OS
+# ===========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# ===========================
+# IDE
+# ===========================
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# ===========================
+# Build
+# ===========================
+build/
+*.tgz
+
+# ===========================
+# Cache
+# ===========================
+.cache/
+*.cache
+
+# ===========================
+# Divers
+# ===========================
+coverage/
+.nyc_output/

@@ -2,7 +2,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // REMPLACE par ton IP locale (ipconfig)
-const API_URL = 'http://192.168.88.174:3001/api';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 const API = axios.create({
   baseURL: API_URL,
@@ -12,7 +12,7 @@ const API = axios.create({
   },
 });
 
-// Variable pour stocker la fonction de logout (sera definie par AuthContext)
+// Variable pour stocker la fonction de logout (definie par AuthContext)
 let logoutCallback = null;
 
 export const setLogoutCallback = (callback) => {
