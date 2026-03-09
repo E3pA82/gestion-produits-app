@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Switch,
 } from 'react-native';
 import API from '../api/axios';
 
@@ -19,7 +20,7 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
 
     Alert.alert(
       'Confirmer la suppression',
-      'Voulez-vous vraiment supprimer "' + user.username + '" ?',
+      'Voulez-vous vraiment supprimer "' + user.username + '" ?\n\nCette action est irreversible.',
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Supprimer', style: 'destructive', onPress: () => deleteUser(user.id) },
@@ -47,17 +48,65 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
       return;
     }
 
-    try {
-      await API.put('/users/' + user.id, { is_active: !user.is_active });
-      Alert.alert('Succes', 'Statut modifie avec succes !');
-      if (onRefresh) onRefresh();
-    } catch (error) {
-      let message = 'Erreur lors de la modification.';
-      if (error.response) {
-        message = error.response.data.message || message;
-      }
-      Alert.alert('Erreur', message);
+    const newStatus = !user.is_active;
+    const action = newStatus ? 'activer' : 'desactiver';
+
+    Alert.alert(
+      'Confirmer',
+      'Voulez-vous ' + action + ' le compte de "' + user.username + '" ?',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Confirmer',
+          onPress: async () => {
+            try {
+              await API.put('/users/' + user.id, { is_active: newStatus });
+              Alert.alert('Succes', 'Compte ' + (newStatus ? 'active' : 'desactive') + ' !');
+              if (onRefresh) onRefresh();
+            } catch (error) {
+              let message = 'Erreur lors de la modification.';
+              if (error.response) {
+                message = error.response.data.message || message;
+              }
+              Alert.alert('Erreur', message);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const toggleRole = async (user) => {
+    if (user.id === currentUserId) {
+      Alert.alert('Erreur', 'Vous ne pouvez pas modifier votre propre role.');
+      return;
     }
+
+    const newRole = user.role === 'admin' ? 'user' : 'admin';
+
+    Alert.alert(
+      'Changer le role',
+      'Voulez-vous changer le role de "' + user.username + '" en ' + newRole.toUpperCase() + ' ?',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Confirmer',
+          onPress: async () => {
+            try {
+              await API.put('/users/' + user.id, { role: newRole });
+              Alert.alert('Succes', 'Role modifie en ' + newRole.toUpperCase() + ' !');
+              if (onRefresh) onRefresh();
+            } catch (error) {
+              let message = 'Erreur lors de la modification.';
+              if (error.response) {
+                message = error.response.data.message || message;
+              }
+              Alert.alert('Erreur', message);
+            }
+          },
+        },
+      ]
+    );
   };
 
   if (isLoading) {
@@ -98,36 +147,42 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
                   {user.username}
                   {isCurrentUser && <Text style={styles.youBadge}> (vous)</Text>}
                 </Text>
-                <View style={[
-                  styles.roleBadge,
-                  user.role === 'admin' ? styles.adminBadge : styles.userBadge
-                ]}>
-                  <Text style={styles.roleText}>{user.role.toUpperCase()}</Text>
+              </View>
+
+              <View style={styles.badgesRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.roleBadge,
+                    user.role === 'admin' ? styles.adminBadge : styles.userBadge
+                  ]}
+                  onPress={() => toggleRole(user)}
+                  disabled={isCurrentUser}
+                >
+                  <Text style={styles.roleText}>
+                    {user.role.toUpperCase()}
+                    {!isCurrentUser && ' ↔'}
+                  </Text>
+                </TouchableOpacity>
+
+                <View style={styles.statusContainer}>
+                  <Text style={styles.statusLabel}>
+                    {user.is_active ? 'Actif' : 'Inactif'}
+                  </Text>
+                  <Switch
+                    value={user.is_active}
+                    onValueChange={() => toggleActive(user)}
+                    disabled={isCurrentUser}
+                    trackColor={{ false: '#ef4444', true: '#4ade80' }}
+                    thumbColor={user.is_active ? '#fff' : '#fff'}
+                    style={styles.switch}
+                  />
                 </View>
               </View>
-              <View style={styles.statusRow}>
-                <View style={[
-                  styles.statusDot,
-                  user.is_active ? styles.activeDot : styles.inactiveDot
-                ]} />
-                <Text style={styles.statusText}>
-                  {user.is_active ? 'Actif' : 'Inactif'}
-                </Text>
-                <Text style={styles.dateText}>
-                  ID: {user.id}
-                </Text>
-              </View>
+
+              <Text style={styles.dateText}>ID: {user.id}</Text>
             </View>
 
             <View style={styles.actions}>
-              <TouchableOpacity
-                style={[styles.actionButton, styles.toggleButton]}
-                onPress={() => toggleActive(user)}
-                disabled={isCurrentUser}
-              >
-                <Text style={styles.actionText}>{user.is_active ? 'OFF' : 'ON'}</Text>
-              </TouchableOpacity>
-
               <TouchableOpacity
                 style={[styles.actionButton, styles.editButton]}
                 onPress={() => onEdit(user)}
@@ -157,6 +212,15 @@ const UserList = ({ users, isLoading, onRefresh, onEdit, onResetPassword, curren
           </View>
         );
       })}
+
+      <View style={styles.legendContainer}>
+        <Text style={styles.legendTitle}>Legende des actions :</Text>
+        <Text style={styles.legendItem}>E = Editer le username</Text>
+        <Text style={styles.legendItem}>P = Reinitialiser mot de passe</Text>
+        <Text style={styles.legendItem}>X = Supprimer l'utilisateur</Text>
+        <Text style={styles.legendItem}>Role = Cliquer pour changer (user/admin)</Text>
+        <Text style={styles.legendItem}>Switch = Activer/Desactiver le compte</Text>
+      </View>
     </View>
   );
 };
@@ -197,24 +261,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   userHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 5,
+    marginBottom: 8,
   },
   username: {
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
-    marginRight: 10,
   },
   youBadge: {
     color: '#ffd700',
     fontSize: 12,
     fontWeight: 'normal',
   },
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 5,
+    gap: 10,
+  },
   roleBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 5,
   },
   adminBadge: {
@@ -225,47 +292,35 @@ const styles = StyleSheet.create({
   },
   roleText: {
     color: '#000',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: 'bold',
   },
-  statusRow: {
+  statusContainer: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 5,
-  },
-  activeDot: {
-    backgroundColor: '#4ade80',
-  },
-  inactiveDot: {
-    backgroundColor: '#ef4444',
-  },
-  statusText: {
+  statusLabel: {
     color: '#a0a0b0',
     fontSize: 12,
-    marginRight: 15,
+    marginRight: 8,
+  },
+  switch: {
+    transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }],
   },
   dateText: {
     color: '#666',
     fontSize: 11,
   },
   actions: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     gap: 5,
   },
   actionButton: {
-    width: 30,
+    width: 35,
     height: 30,
     borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  toggleButton: {
-    backgroundColor: '#8b5cf6',
   },
   editButton: {
     backgroundColor: '#f59e0b',
@@ -289,6 +344,23 @@ const styles = StyleSheet.create({
     color: '#a0a0b0',
     textAlign: 'center',
     padding: 20,
+  },
+  legendContainer: {
+    backgroundColor: '#16213e',
+    borderRadius: 10,
+    padding: 15,
+    marginTop: 10,
+  },
+  legendTitle: {
+    color: '#ffd700',
+    fontSize: 13,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  legendItem: {
+    color: '#a0a0b0',
+    fontSize: 11,
+    marginBottom: 3,
   },
 });
 
